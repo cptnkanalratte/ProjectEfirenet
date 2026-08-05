@@ -830,7 +830,8 @@ function triggerWin(){
 // Sperrt das Spiel dauerhaft — sobald das Ziel erreicht ist, gibt es keine neuen Versuche mehr
 function lockGameWon(){
   state = "locked";
-  actionBtn.style.display = "none";
+  actionBtn.textContent = "Nochmal spielen 🔄";
+  actionBtn.style.display = "inline-block";
   overlay.classList.remove("hidden");
 }
 
@@ -846,8 +847,14 @@ function showAlreadyWonState(){
 
 actionBtn.addEventListener("click", (e) => {
   e.stopPropagation();
-  if (state === "locked" || state === "win") return; // endgültig gesperrt nach Erfolg
-  startRun();
+  if (state === "locked"){
+    localStorage.removeItem(WIN_KEY);  // ← Clear the win flag
+    location.reload();  // ← Restart the page
+    return;
+  }
+  if (state === "gameover" || state === "ready"){
+    startRun();
+  }
 });
 
 runnerGame.addEventListener("pointerdown", () => {
