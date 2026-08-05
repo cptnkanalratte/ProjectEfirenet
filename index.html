@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- Mobile-First: Viewport optimiert für Smartphones inkl. Notch-Support -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Bald wieder zusammen 💕</title>
+
+<!-- Leichtgewichtige Confetti-Bibliothek per CDN -->
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+<style>
+  /* ===========================================================
+     GLOBALE VARIABLEN & RESET
+     =========================================================== */
+
+  html {
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+
+  *, *::before, *::after {
+    -webkit-tap-highlight-color: rgba(0,0,0,0) !important;
+    -webkit-touch-callout: none;
+    outline: none;
+  }
+
+  *:focus,
+  *:active,
+  *:focus-visible {
+    outline: none !important;
+    -webkit-tap-highlight-color: rgba(0,0,0,0) !important;
+  }
+
+  :root{
+    --wa-bubble: #dcf8c6;      /* WhatsApp-typisches Grün */
+    --wa-bubble-dark: #075e54;
+    --wa-grey-tick: #8696a0;   /* Farbe unzugestellter/zugestellter Haken */
+    --wa-blue-tick: #53bdeb;   /* Farbe "gelesen" */
+    --bg-top: #ffe1ef;
+    --bg-bottom: #d6e4ff;
+    --accent: #ff6f91;
+    --text-dark: #33313a;
+    --card-bg: rgba(255,255,255,0.85);
+    --sand: #f2dcb0;
+    --sea: #8fd3e8;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text-dark);
+    background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body{
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .container{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+  }
+
+  h1, h2{
+    text-align: center;
+    margin: 8px 0;
+  }
+
+  /* ===========================================================
+     1) WHATSAPP-STYLE NACHRICHTENBLASE (mit echtem Lese-Haken)
+     =========================================================== */
+  .whatsapp-bubble{
+    position: relative;
+    background: var(--wa-bubble);
+    border-radius: 12px;
+    padding: 10px 14px 8px;
+    max-width: 90%;
+    margin: 0 auto 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    animation: bubble-in 0.5s ease;
+  }
+  .whatsapp-bubble::after{
+    content: "";
+    position: absolute;
+    bottom: -8px;
+    left: 22px;
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 10px solid var(--wa-bubble);
+  }
+  .bubble-text{
+    font-size: clamp(1rem, 4.5vw, 1.25rem);
+    text-align: center;
+    display: block;
+  }
+  /* Zeitstempel-Zeile wie im echten WhatsApp: Zeit + eng anliegende Doppel-Haken */
+  .bubble-meta{
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 3px;
+    margin-top: 3px;
+  }
+  .bubble-time{
+    font-size: 0.68rem;
+    color: #5b7a60;
+  }
+  /* Doppel-Haken als eng überlappendes Icon-Pärchen, wie im echten Chat */
+  .wa-ticks{
+    position: relative;
+    display: inline-block;
+    width: 16px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+  .wa-ticks svg{
+    position: absolute;
+    top: 0;
+    width: 12px;
+    height: 11px;
+  }
+  .wa-ticks .tick-back{ left: 4px; }
+  .wa-ticks .tick-front{ left: 0; }
+  .wa-ticks path{
+    fill: var(--wa-grey-tick);
+    transition: fill 0.5s ease;
+  }
+  /* nach 1 Sekunde per JS gesetzte Klasse: Haken werden blau ("gelesen") */
+  .wa-ticks.read path{
+    fill: var(--wa-blue-tick);
+  }
+  @keyframes bubble-in{
+    from{ transform: scale(0.85); opacity: 0; }
+    to{ transform: scale(1); opacity: 1; }
+  }
+
+  /* ===========================================================
+     2) ANIMIERTE WARTENDE FIGUR
+     =========================================================== */
+  .waiting-figure-wrap{
+    display: flex;
+    justify-content: center;
+    margin: 22px 0 8px;
+  }
+  .waiting-figure{
+    font-size: 3.2rem;
+    display: inline-block;
+    animation: pace 1.4s ease-in-out infinite;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.15));
+  }
+  @keyframes pace{
+    0%   { transform: translateX(0) rotate(0deg); }
+    25%  { transform: translateX(-10px) rotate(-6deg); }
+    50%  { transform: translateX(0) rotate(0deg) translateY(-4px); }
+    75%  { transform: translateX(10px) rotate(6deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+  .waiting-caption{
+    text-align: center;
+    font-size: 0.85rem;
+    color: #7a7683;
+    margin-top: -4px;
+  }
+
+  /* ===========================================================
+     3) COUNTDOWN-TIMER — modernes Hero-Highlight
+     =========================================================== */
+  .timer-card{
+    position: relative;
+    background: linear-gradient(145deg, #0f2f2b 0%, #0c4a42 45%, #ff6f91 150%);
+    border-radius: 26px;
+    padding: 30px 14px 24px;
+    text-align: center;
+    box-shadow:
+      0 12px 30px rgba(7, 94, 84, 0.35),
+      0 4px 14px rgba(255, 111, 145, 0.25),
+      inset 0 0 0 1px rgba(255,255,255,0.08);
+    margin: 26px 0;
+    cursor: pointer;
+    user-select: none;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  /* dezenter animierter Glanz-Schimmer im Hintergrund */
+  .timer-card::before{
+    content: "";
+    position: absolute;
+    top: -60%;
+    left: -60%;
+    width: 220%;
+    height: 220%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.14), transparent 55%);
+    animation: shimmer 7s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes shimmer{
+    0%, 100%{ transform: translate(0,0) rotate(0deg); }
+    50%{ transform: translate(6%, 4%) rotate(8deg); }
+  }
+  .timer-card:active{
+    transform: scale(0.97);
+    box-shadow:
+      0 6px 16px rgba(7, 94, 84, 0.4),
+      0 2px 8px rgba(255, 111, 145, 0.3),
+      inset 0 0 0 1px rgba(255,255,255,0.12);
+  }
+  .timer-eyebrow{
+    position: relative;
+    font-size: 0.7rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.65);
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .timer-display{
+    position: relative;
+    font-family: "Courier New", monospace;
+    font-weight: 800;
+    font-size: clamp(2rem, 10.5vw, 3rem);
+    letter-spacing: 1px;
+    white-space: nowrap;
+    background: linear-gradient(90deg, #ffffff, #ffe1ef 60%, #ffffff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.25);
+  }
+  .timer-labels{
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: clamp(10px, 6vw, 26px);
+    margin-top: 8px;
+    font-size: 0.72rem;
+    color: rgba(255,255,255,0.75);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+  .format-dots{
+    position: relative;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .dot{
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.3);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .dot.active{
+    background: #ffffff;
+    transform: scale(1.3);
+    box-shadow: 0 0 8px rgba(255,255,255,0.8);
+  }
+
+  /* ===========================================================
+     4) MINI-SPIEL: ISLAND HOPPING — skill-based Runner mit Ziel
+     =========================================================== */
+  .game-card{
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 18px 14px 20px;
+    margin-top: 26px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  .game-card h2{
+    font-size: 1.1rem;
+    margin-bottom: 4px;
+  }
+
+  .runner-score{
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--wa-bubble-dark);
+    margin-bottom: 8px;
+  }
+
+  .runner-game{
+    position: relative;
+    width: 100%;
+    height: 150px;
+    border-radius: 14px;
+    overflow: hidden;
+    touch-action: manipulation;
+    background: linear-gradient(180deg, #bfe9f7 0%, #eaf7ff 70%);
+  }
+  .runner-game.celebrating{
+    overflow: visible;
+  }
+  .runner-ground{
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 26px;
+    background: repeating-linear-gradient(90deg, var(--sand) 0 16px, #e9cf95 16px 32px);
+    border-top: 3px solid var(--sea);
+  }
+  .player, .obstacle, .celebrate-pair{
+    position: absolute;
+    bottom: 26px;
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .player{
+    left: 15%;
+    z-index: 3;
+    will-change: transform;
+  }
+  .obstacle{
+    font-size: 1.7rem;
+    z-index: 2;
+  }
+  @keyframes jumpArc{
+    0%   { transform: translateY(0); }
+    35%  { transform: translateY(-68px); }
+    60%  { transform: translateY(-68px); }
+    100% { transform: translateY(0); }
+  }
+  .player.jumping{
+    animation: jumpArc 0.75s ease-in-out;
+  }
+
+  /* Das männliche Emoji, das am Ende der Strecke wartet: unüberwindbares "Ziel-Hindernis" */
+  .goal-man{
+    position: absolute;
+    bottom: 26px;
+    font-size: 2.3rem;
+    z-index: 4;
+    animation: waveWait 1s ease-in-out infinite;
+    filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25));
+  }
+  .goal-man::before{
+    content: "💓";
+    position: absolute;
+    top: -20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 1rem;
+    animation: floatHeartSmall 1.4s ease-in-out infinite;
+  }
+  @keyframes waveWait{
+    0%, 100%{ transform: rotate(0deg); }
+    50%{ transform: translateY(-6px) rotate(10deg); }
+  }
+  @keyframes floatHeartSmall{
+    0%, 100%{ transform: translateX(-50%) translateY(0); opacity: 0.6; }
+    50%{ transform: translateX(-50%) translateY(-6px); opacity: 1; }
+  }
+
+  .runner-overlay{
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0.82);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    padding: 10px;
+    z-index: 6;
+  }
+  .runner-overlay p{
+    margin: 0;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-dark);
+  }
+  .runner-overlay.hidden{
+    display: none;
+  }
+
+  .celebrate-pair{
+    display: none;
+  }
+  .bounce-inner{
+    display: inline-block;
+    font-size: 2.4rem;
+    animation: celebrateBounce 0.6s ease-in-out infinite;
+  }
+  @keyframes celebrateBounce{
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-24px) scale(1.06); }
+  }
+
+  .heart-pop{
+    position: absolute;
+    font-size: 1.3rem;
+    top: 40px;
+    animation: floatUp 1.4s ease-out forwards;
+    pointer-events: none;
+    z-index: 7;
+  }
+  @keyframes floatUp{
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-70px) scale(1.4); }
+  }
+
+  .btn{
+    border: none;
+    border-radius: 999px;
+    padding: 12px 26px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    box-shadow: 0 4px 10px rgba(255,111,145,0.4);
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.2s ease;
+  }
+  .btn:active{ transform: scale(0.95); }
+
+  .runner-hint{
+    text-align: center;
+    font-size: 0.72rem;
+    color: #9a97a3;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- =========================================================
+       1) WHATSAPP-STYLE NACHRICHT
+       ========================================================= -->
+  <div class="whatsapp-bubble" id="chatBubble">
+    <span class="bubble-text" id="bubbleText">ich vermisse dich🥺❤️</span>
+    <span class="bubble-meta">
+      <span class="bubble-time" id="bubbleTime">jetzt</span>
+      <!-- Eng überlappendes Doppel-Haken-Icon, wechselt nach 1s von grau zu blau -->
+      <span class="wa-ticks" id="waTicks">
+        <svg class="tick-back" viewBox="0 0 18 18"><path d="M17.394 5.035l-.57-.444a.434.434 0 00-.609.076l-6.39 8.198-.522-.667a.434.434 0 00-.61-.075l-.578.452a.434.434 0 00-.075.61l1.15 1.469a.865.865 0 00.667.333h.005a.865.865 0 00.665-.313l6.943-8.929a.434.434 0 00-.076-.61z"/></svg>
+        <svg class="tick-front" viewBox="0 0 18 18"><path d="M13.394 5.035l-.57-.444a.434.434 0 00-.609.076l-6.39 8.198-2.472-2.084a.434.434 0 00-.61.052l-.49.582a.434.434 0 00.052.61l3.115 2.626a.865.865 0 00.61.199.865.865 0 00.596-.32l6.844-8.885a.434.434 0 00-.076-.61z"/></svg>
+      </span>
+    </span>
+  </div>
+
+  <!-- =========================================================
+       2) ANIMIERTE WARTENDE FIGUR
+       ========================================================= -->
+  <div class="waiting-figure-wrap">
+    <span class="waiting-figure">🧍‍♂️</span>
+  </div>
+  <p class="waiting-caption">...wartet ungeduldig auf dich</p>
+
+  <!-- =========================================================mehr d
+       3) COUNTDOWN-TIMER
+       ========================================================= -->
+  <div class="timer-card" id="timerCard">
+    <div class="timer-eyebrow">bis wir uns wiedersehen</div>
+    <div class="timer-display" id="timerDisplay">--:--:--:--</div>
+    <div class="timer-labels" id="timerLabels">
+      <span>Tage</span><span>Std</span><span>Min</span><span>Sek</span>
+    </div>
+    <div class="format-dots">
+      <span class="dot" id="dotA"></span>
+      <span class="dot active" id="dotB"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4) MINI-SPIEL: ISLAND HOPPING (Skill-Runner mit Ziel-Person)
+       ========================================================= -->
+  <div class="game-card">
+    <h2>Island Hopping 🏝️</h2>
+
+    <div class="runner-score">Punkte: <span id="scoreDisplay">0</span></div>
+
+    <div class="runner-game" id="runnerGame">
+      <div class="runner-ground"></div>
+      <div class="player" id="player">👩</div>
+      <div class="celebrate-pair" id="celebratePair">
+        <span class="bounce-inner">👫</span>
+      </div>
+
+      <div class="runner-overlay" id="runnerOverlay">
+        <button class="btn" id="runnerActionBtn">Los geht's! 🏃‍♀️</button>
+      </div>
+    </div>
+    <p class="runner-hint">Tippen zum Springen</p>
+  </div>
+
+</div>
+
+<script>
+/* =============================================================
+   KONFIGURATION
+   ============================================================= */
+// Zieldatum: 11.08.2026, 23:15 Uhr deutsche Sommerzeit (UTC+2)
+const targetDate = new Date("2026-08-11T23:15:00+02:00").getTime();
+
+function pad(num, size = 2){
+  return String(num).padStart(size, "0");
+}
+
+/* =============================================================
+   1) DYNAMISCHE WHATSAPP-NACHRICHT + Lese-Haken-Animation
+   ============================================================= */
+const bubbleTextEl = document.getElementById("bubbleText");
+const bubbleTimeEl = document.getElementById("bubbleTime");
+const waTicks       = document.getElementById("waTicks");
+
+function updateMessage(diffMs){
+  const HOUR = 3600000;
+  const DAY  = 86400000;
+  let text;
+
+  if (diffMs <= 0){
+    text = "reunion🥳";
+  } else if (diffMs < HOUR){
+    text = "gleich ist es soweit!!🔥😍";
+  } else if (diffMs < DAY){
+    text = "nicht mehr lange🥹";
+  } else if (diffMs < 2 * DAY){
+    text = "Kannst du jetzt schon hier sein?🥺👉👈";
+  } else if (diffMs < 3 * DAY){
+    text = "Lange halte ich das nicht mehr aus😭";
+  } else if (diffMs < 4 * DAY){
+    text = "ich vermisse dich🥺❤️😭";
+  } else if (diffMs < 5 * DAY){
+    text = "es wird immer weniger!🤗";
+  } else if (diffMs < 6 * DAY){
+    text = "Ich freue mich so auf dich😍";
+  } else if (diffMs < 7 * DAY){
+    text = "ich vermisse dich🥺❤️😭";
+  } else {
+    text = "ich vermisse dich🥺❤️";
+  }
+
+  bubbleTextEl.textContent = text;
+}
+
+// Zeigt die echte aktuelle Uhrzeit an, wie in einer realen Chat-Nachricht
+const now = new Date();
+bubbleTimeEl.textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+// Haken starten grau (zugestellt) und werden nach 1s blau (gelesen) — wie in echt
+setTimeout(() => {
+  waTicks.classList.add("read");
+}, 1000);
+
+/* =============================================================
+   2) COUNTDOWN-TIMER MIT FORMAT-UMSCHALTUNG
+   ============================================================= */
+const timerDisplay = document.getElementById("timerDisplay");
+const timerLabels  = document.getElementById("timerLabels");
+const timerCard    = document.getElementById("timerCard");
+const dotA         = document.getElementById("dotA");
+const dotB         = document.getElementById("dotB");
+
+// false = Format B (Tage:Std:Min:Sek) | true = Format A (Gesamtstunden:Min:Sek)
+let showTotalHours = false;
+let lastHourBucket = null;
+let timerInterval  = null;
+
+function renderLabels(){
+  timerLabels.innerHTML = showTotalHours
+    ? "<span>Std</span><span>Min</span><span>Sek</span>"
+    : "<span>Tage</span><span>Std</span><span>Min</span><span>Sek</span>";
+
+  dotA.classList.toggle("active", showTotalHours);
+  dotB.classList.toggle("active", !showTotalHours);
+}
+
+function tickCountdown(){
+  const nowTs  = Date.now();
+  const diff = targetDate - nowTs;
+
+  if (diff <= 0){
+    timerDisplay.textContent = showTotalHours ? "00:00:00" : "00:00:00:00";
+    updateMessage(0);
+    fireConfetti(true);
+    clearInterval(timerInterval);
+    return;
+  }
+
+  const totalSeconds = Math.floor(diff / 1000);
+  const days    = Math.floor(totalSeconds / 86400);
+  const hours   = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const totalHours = Math.floor(totalSeconds / 3600);
+
+  if (lastHourBucket !== null && totalHours < lastHourBucket){
+    fireConfetti(false);
+  }
+  lastHourBucket = totalHours;
+
+  timerDisplay.textContent = showTotalHours
+    ? `${pad(totalHours)}:${pad(minutes)}:${pad(seconds)}`
+    : `${pad(days)}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+
+  updateMessage(diff);
+}
+
+timerCard.addEventListener("click", () => {
+  showTotalHours = !showTotalHours;
+  renderLabels();
+  tickCountdown();
+});
+
+renderLabels();
+tickCountdown();
+timerInterval = setInterval(tickCountdown, 1000);
+
+/* =============================================================
+   3) KONFETTI-ANIMATION (canvas-confetti)
+   ============================================================= */
+function fireConfetti(big){
+  if (typeof confetti !== "function") return;
+
+  if (big){
+    confetti({ particleCount: 160, spread: 100, origin: { y: 0.5 } });
+    setTimeout(() => confetti({ particleCount: 120, spread: 130, origin: { y: 0.3 } }), 300);
+  } else {
+    confetti({ particleCount: 45, spread: 65, startVelocity: 28, origin: { y: 0.25 } });
+  }
+}
+
+/* =============================================================
+   4) MINI-SPIEL: ISLAND HOPPING — Skill-Runner mit fixem Ziel
+   ============================================================= */
+const runnerGame     = document.getElementById("runnerGame");
+const player         = document.getElementById("player");
+const overlay        = document.getElementById("runnerOverlay");
+const actionBtn      = document.getElementById("runnerActionBtn");
+const scoreDisplay   = document.getElementById("scoreDisplay");
+const celebratePair  = document.getElementById("celebratePair");
+
+const OBSTACLE_WIDTH  = 28;
+const BASE_SPEED      = 230;   // px/Sekunde zu Beginn
+const MAX_SPEED       = 430;   // px/Sekunde Obergrenze
+const SPEED_RAMP      = 6;     // Beschleunigung pro Sekunde Spielzeit
+const WIN_SCORE       = 450;   // Distanz bis zum Ende der Strecke (~45s Skill-Lauf)
+const MAN_APPEAR_AT   = WIN_SCORE - 55; // er taucht in der letzten Etappe sichtbar auf
+const OBSTACLE_EMOJIS = ["🪨", "🌊", "🦀", "🐚", "🌵"];
+
+// Persistiert den einmaligen Sieg dauerhaft — keine neuen Versuche danach
+const WIN_KEY = "reunionIslandGameWon";
+
+let state = "ready";          // ready | running | gameover | win | locked
+let obstacles = [];
+let manEl = null;             // das wartende männliche Emoji als Ziel-"Hindernis"
+let manSpawned = false;
+let stopSpawningObstacles = false;
+let isJumping = false;
+let rafId = null;
+let lastTimestamp = 0;
+let elapsed = 0;
+let spawnTimer = 0;
+let playerLeftPx = 0;
+let gameWidth = 0;
+
+function measurePlayer(){
+  const gameRect = runnerGame.getBoundingClientRect();
+  const playerRect = player.getBoundingClientRect();
+  playerLeftPx = playerRect.left - gameRect.left;
+  gameWidth = runnerGame.clientWidth;
+}
+window.addEventListener("resize", () => { if (state === "running") measurePlayer(); });
+
+function spawnObstacle(){
+  const el = document.createElement("div");
+  el.className = "obstacle";
+  el.textContent = OBSTACLE_EMOJIS[Math.floor(Math.random() * OBSTACLE_EMOJIS.length)];
+  runnerGame.appendChild(el);
+  const x = gameWidth + 10;
+  el.style.left = x + "px";
+  obstacles.push({ el, x, width: OBSTACLE_WIDTH });
+}
+
+function spawnGoalMan(){
+  const el = document.createElement("div");
+  el.className = "goal-man";
+  el.textContent = "🙋‍♂️";
+  runnerGame.appendChild(el);
+  const x = gameWidth + 20;
+  el.style.left = x + "px";
+  manEl = { el, x, width: 34 };
+}
+
+function clearObstacles(){
+  obstacles.forEach(o => o.el.remove());
+  obstacles = [];
+  if (manEl){ manEl.el.remove(); manEl = null; }
+}
+
+function doJump(){
+  if (isJumping || state !== "running") return;
+  isJumping = true;
+  player.classList.add("jumping");
+  setTimeout(() => {
+    isJumping = false;
+    player.classList.remove("jumping");
+  }, 750);
+}
+
+function gameLoop(timestamp){
+  if (state !== "running") return;
+
+  const dt = timestamp - lastTimestamp;
+  lastTimestamp = timestamp;
+  elapsed += dt;
+
+  const speed = Math.min(BASE_SPEED + (elapsed / 1000) * SPEED_RAMP, MAX_SPEED);
+  const score = Math.floor(elapsed / 100);
+  scoreDisplay.textContent = score;
+
+  // Er taucht in der letzten Etappe auf — ab jetzt keine neuen Hindernisse mehr
+  if (!manSpawned && score >= MAN_APPEAR_AT){
+    spawnGoalMan();
+    manSpawned = true;
+    stopSpawningObstacles = true;
+  }
+
+  if (!stopSpawningObstacles){
+    spawnTimer -= dt;
+    if (spawnTimer <= 0){
+      spawnObstacle();
+      const minGap = Math.max(750, 1500 - elapsed / 40);
+      spawnTimer = minGap + Math.random() * 500;
+    }
+  }
+
+  for (let i = obstacles.length - 1; i >= 0; i--){
+    const o = obstacles[i];
+    o.x -= speed * dt / 1000;
+    o.el.style.left = o.x + "px";
+
+    const overlapX = o.x < playerLeftPx + 34 && o.x + o.width > playerLeftPx;
+    if (overlapX && !isJumping){
+      triggerGameOver();
+      return;
+    }
+
+    if (o.x < -40){
+      o.el.remove();
+      obstacles.splice(i, 1);
+    }
+  }
+
+  // das wartende männliche Emoji: unüberwindbares Ziel — Kontakt = automatischer Sieg
+  if (manEl){
+    manEl.x -= speed * dt / 1000;
+    manEl.el.style.left = manEl.x + "px";
+
+    const overlapMan = manEl.x < playerLeftPx + 34 && manEl.x + manEl.width > playerLeftPx;
+    if (overlapMan){
+      triggerWin();
+      return;
+    }
+  }
+
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function startRun(){
+  measurePlayer();
+  clearObstacles();
+  celebratePair.style.display = "none";
+  player.style.display = "block";
+  player.style.transition = "none";
+  player.style.left = "15%";
+  scoreDisplay.textContent = "0";
+  elapsed = 0;
+  spawnTimer = 1200;
+  manSpawned = false;
+  stopSpawningObstacles = false;
+  isJumping = false;
+  state = "running";
+  overlay.classList.add("hidden");
+  lastTimestamp = performance.now();
+  rafId = requestAnimationFrame(gameLoop);
+}
+
+function triggerGameOver(){
+  state = "gameover";
+  cancelAnimationFrame(rafId);
+  actionBtn.textContent = "Nochmal versuchen 🔄";
+  actionBtn.style.display = "inline-block";
+  overlay.classList.remove("hidden");
+}
+
+function spawnHearts(container){
+  for (let i = 0; i < 6; i++){
+    const heart = document.createElement("span");
+    heart.className = "heart-pop";
+    heart.textContent = "❤️";
+    heart.style.left = (30 + Math.random() * 40) + "%";
+    heart.style.animationDelay = (i * 0.15) + "s";
+    container.appendChild(heart);
+    setTimeout(() => heart.remove(), 1600 + i * 150);
+  }
+}
+
+function triggerWin(){
+  state = "win";
+  cancelAnimationFrame(rafId);
+  clearObstacles();
+  runnerGame.classList.add("celebrating");
+
+  // Spielerin läuft zur Mitte, wo sie sich Händchen haltend treffen
+  player.style.transition = "left 0.9s ease";
+  player.style.left = "48%";
+
+  setTimeout(() => {
+    player.style.display = "none";
+    celebratePair.style.display = "block";
+    spawnHearts(runnerGame);
+    fireConfetti(true);
+    localStorage.setItem(WIN_KEY, "true");
+    lockGameWon();
+  }, 950);
+}
+
+// Sperrt das Spiel dauerhaft — sobald das Ziel erreicht ist, gibt es keine neuen Versuche mehr
+function lockGameWon(){
+  state = "locked";
+  actionBtn.style.display = "none";
+  overlay.classList.remove("hidden");
+}
+
+function showAlreadyWonState(){
+  state = "locked";
+  runnerGame.classList.add("celebrating");
+  clearObstacles();
+  player.style.display = "none";
+  celebratePair.style.display = "block";
+  actionBtn.style.display = "none";
+  overlay.classList.remove("hidden");
+}
+
+actionBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  if (state === "locked" || state === "win") return; // endgültig gesperrt nach Erfolg
+  startRun();
+});
+
+runnerGame.addEventListener("pointerdown", () => {
+  if (state === "running"){
+    doJump();
+  }
+});
+
+window.addEventListener("keydown", (e) => {
+  if ((e.code === "Space" || e.code === "ArrowUp") && state === "running"){
+    e.preventDefault();
+    doJump();
+  }
+});
+
+// Beim Laden prüfen, ob das Spiel bereits gewonnen wurde — dann bleibt es dauerhaft gesperrt
+if (localStorage.getItem(WIN_KEY) === "true"){
+  showAlreadyWonState();
+}
+</script>
+</body>
+</html>
